@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width = device-width, initial-scale = 1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>
+        Waveform
+    </title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+    <div id="ASection" , class="Section">
+        <label for="ASlider">A</label>
+        <input type="range" id="ASlider" class="functionSlider" min="-5" max="5" step="0.05" value="1">
+        <input type="number" id="AValue" class="functionValue" min="-5" max="5" step="0.05" value="1">
+    </div>
+
+    <div id="BSection" , class="Section">
+        <label for="BSlider">B</label>
+        <input type="range" id="BSlider" class="functionSlider" min="-5" max="5" step="0.05" value="1">
+        <input type="number" id="BValue" class="functionValue" min="-5" max="5" step="0.05" value="1">
+    </div>
+
+    <div id="CSection" class="Section">
+        <label for="CSlider">C</label>
+        <input type="range" id="CSlider" class="functionSlider" min="-10" max="10" step="0.05" value="1">
+        <input type="number" id="CValue" class="functionValue" min="-10" max="10" step="0.05" value="1">
+    </div>
+
+    <div id="DSection" , class="Section">
+        <label for="DSlider">D</label>
+        <input type="range" id="DSlider" class="functionSlider" min="-10" max="10" step="0.05" value="1">
+        <input type="number" id="DValue" class="functionValue" ; min="-10" max="10" step="0.05" value="1">
+    </div>
+
+    <div id="zoomSection">
+        <label for="zoomSlider">Zoom</label>
+        <input type="range" id="zoomSlider" min="1" max="40" step="0.5" value="20">
+        <p id="zoomText">20</p>
+    </div>
+
+    <div id="viewButtons">
+        <button id="singularViewButton">Singular View</button>
+        <button id="combinedViewButton">Combined View</button>
+        <button id="targetViewButton">Target View</button>
+    </div>
+
+    <button id="submitButton">Submit</button>
+    <p id="scoreDisplay" hidden></p>
+
+    <div id="functionList">
+        <p id="function1"></p>
+        <p id="function2"></p>
+        <p id="function3"></p>
+        <p id="function4"></p>
+    </div>
+
+    <div id="canvases">
+        <canvas id="grid" class="mainCanvas" width="750" height="450"></canvas>
+        <canvas id="plot" class="mainCanvas" width="750" height="450"></canvas>
+        <script src="../source/script.js"></script>
+    </div>
+</body>
+
+</html>

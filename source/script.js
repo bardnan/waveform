@@ -17,21 +17,31 @@ const translateMax = 10;
 const translateMin = -stretchMin
 
 let waveIndex = 0;
-let funcArr = [[]];
-let targetArr = genTargetFunction();
+let funcArr = [[1,1,1,1]];
+let targetArr;
+const targetArrPromise = genTargetFunction().then(functionArray => {
+    targetArr = functionArray;
+    return functionArray;
+});
 
 initializeSliderValues();
 
 drawAxes();
-drawWave(waveMode);
+drawWave(funcArr);
 
 async function genTargetFunction() {
     const response = await fetch("http://localhost:8000/api/generateTarget", {
         method: "GET"
     })
-    const data = await response.json()
-    console.log(data)
+    if (!response.ok) {
+        throw new Error(`Target generation failed: ${response.status} ${response.statusText}`);
+    }
 
+    const data = await response.json()
+    if (!Array.isArray(data[0])) {
+        throw new Error("Target generation returned an invalid wave array");
+    }
+    return data[0]
 }
 
 
@@ -62,12 +72,7 @@ const ASection = document.getElementById("ASection");
 ASection.addEventListener("input", function (event) {
     syncInputs("ASlider", "AValue", event);
     let A = parseFloat(document.getElementById("ASlider").value);
-    if (funcArr[waveIndex][0] == undefined) {
-        funcArr[waveIndex].push(A)
-    }
-    else {
-        funcArr[waveIndex][0] = A
-    }
+    funcArr[waveIndex][0] = A
     drawWave(funcArr);
     enableElements(["targetViewButton"])
     disableElements(["combinedViewButton"])
@@ -76,12 +81,7 @@ const BSection = document.getElementById("BSection");
 BSection.addEventListener("input", function (event) {
     syncInputs("BSlider", "BValue", event);
     let B = parseFloat(document.getElementById("BSlider").value);
-    if (funcArr[waveIndex][0] == undefined) {
-        funcArr[waveIndex].push(B)
-    }
-    else {
-        funcArr[waveIndex][0] = B
-    }
+    funcArr[waveIndex][1] = B
     drawWave(funcArr);
     enableElements(["targetViewButton"])
     disableElements(["combinedViewButton"])
@@ -90,11 +90,11 @@ const CSection = document.getElementById("CSection");
 CSection.addEventListener("input", function (event) {
     syncInputs("CSlider", "CValue", event);
     let C = parseFloat(document.getElementById("CSlider").value);
-    if (funcArr[waveIndex][0] == undefined) {
+    if (funcArr[waveIndex][2] == undefined) {
         funcArr[waveIndex].push(C)
     }
     else {
-        funcArr[waveIndex][0] = C
+        funcArr[waveIndex][2] = C
     }
     drawWave(funcArr);
     enableElements(["targetViewButton"])
@@ -104,12 +104,7 @@ const DSection = document.getElementById("DSection");
 DSection.addEventListener("input", function (event) {
     syncInputs("DSlider", "DValue", event);
     let D = parseFloat(document.getElementById("DSlider").value);
-    if (funcArr[waveIndex][0] == undefined) {
-        funcArr[waveIndex].push(D)
-    }
-    else {
-        funcArr[waveIndex][0] = D
-    }
+    funcArr[waveIndex][3] = D
     drawWave(funcArr);
     enableElements(["targetViewButton"])
     disableElements(["combinedViewButton"])
@@ -137,8 +132,13 @@ function enableElements(elementIdArr) {
     }
 }
 
-function updFuncStr(A, B, C, D, strElementIndex) {
+function updFuncStr(wave, strElementIndex) {
     //Asin(B(x-C)) + D
+    let A = wave[0];
+    let B = wave[1];
+    let C = wave[2];
+    let D = wave[3];
+
     let sent1 = "sin(";
 
     let sent2 = "(x − "
@@ -166,31 +166,35 @@ function updFuncStr(A, B, C, D, strElementIndex) {
 }
 
 //Viewing Options
-document.getElementById("zoomSlider").addEventListener("input", function (event) {
+document.getElementById("zoomSlider").addEventListener("input", async function (event) {
     scale = event.target.value;
     document.getElementById("zoomText").textContent = scale;
-    drawWave(waveMode);
-    console.log(scale);
+    if (document.getElementById("targetViewButton").disabled == true) {
+        drawWave(await targetArrPromise);
+    }
+    else {
+        drawWave(funcArr)
+    }
 })
 
 document.getElementById("combinedViewButton").addEventListener("click", function () {
     enableElements(["targetViewButton"])
     disableElements(["combinedViewButton"])
-    drawWave(waveMode);
+    drawWave(funcArr);
 })
-document.getElementById("targetViewButton").addEventListener("click", function () {
+document.getElementById("targetViewButton").addEventListener("click", async function () {
     enableElements(["combinedViewButton"])
     disableElements(["targetViewButton"])
-    drawWave(waveMode);
+    drawWave(await targetArrPromise);
 })
 
 //Submission
 function refreshFunction(val) {
-   /* A = val;
-    B = val;
-    C = val;
-    D = val;
-   */
+    /* A = val;
+     B = val;
+     C = val;
+     D = val;
+    */
     document.getElementById("ASlider").value = val;
     document.getElementById("AValue").value = val;
 
@@ -204,42 +208,30 @@ function refreshFunction(val) {
     document.getElementById("DValue").value = val;
 }
 
-document.getElementById("submitButton").addEventListener("click", function () {
-    if (funcArr.length < maxAttempts) {
+document.getElementById("submitButton").addEventListener("click", async function () {
+    await targetArrPromise;
+    if (waveIndex < maxAttempts) {
+        updFuncStr(funcArr[waveIndex], waveIndex)
         waveIndex += 1
-        if (funcArr[waveIndex] == undefined) {
-            funcArr.push([])
+        if ((waveIndex != maxAttempts)){
+            funcArr.push([1, 1, 1, 1])
         }
-        funcArr.push([A, B, C, D]);
-        updFuncStr(A, B, C, D, funcArr.length)
+        
+
         refreshFunction(1);
     }
-    if (funcArr.length == maxAttempts) {
+    if (waveIndex == maxAttempts) {
         document.getElementById("submitButton").disabled = true;
-        disableElements(["ASlider", "AValue", "BSlider", "BValue", "CSlider", "CValue", "DSlider", "DValue"]);
+        disableElements(["ASlider", "AValue", "BSlider", "BValue", "CSlider", "CValue", "DSlider", "DValue", "submitButton"]);
         refreshFunction(0);
         const scoreDisplay = document.getElementById("scoreDisplay");
-        scoreDisplay.textContent = `Similarity score: ${calculateSimilarityScore().toFixed(2)}%`;
+       // scoreDisplay.textContent = `Similarity score: ${calculateSimilarityScore().toFixed(2)}%`;
         scoreDisplay.hidden = false;
     }
-
-    drawWave(waveMode);
+    console.log(funcArr)
+    console.log(maxAttempts)
+    drawWave(funcArr);
 })
-
-/*
-function genTargetFunction() {
-    const randomFunctionList = [];
-
-    for (let i = 0; i < 4; i++) {
-        randA = (Math.random() * (stretchMax - stretchMin) + stretchMin).toFixed(2);
-        randB = (Math.random() * (stretchMax - stretchMin) + stretchMin).toFixed(2);
-
-        randC = (Math.random() * (translateMax - translateMin) + translateMin).toFixed(2);
-        randD = (Math.random() * (translateMax - translateMin) + translateMin).toFixed(2);
-        randomFunctionList.push([randA, randB, randC, randD]);
-    }
-    return randomFunctionList;
-}*/
 
 function drawGrid() {
     let cellSize = 25
@@ -285,8 +277,8 @@ function drawAxes() {
 //CONVERT WAVE INTO A SEPARATE OBJECT BUT DON'T CHANGE THE UNDERLYING LOGIC
 function calculateWaveValue(func, plotX) {
     let plotY = 0;
-    for (let i = 0; i < func.length; i++) {
-        plotY += func[0] * Math.sin(func[1] * (plotX - (func[2] + waveCanvas.width / 2))) - func[3];
+    for (const wave of func) {
+        plotY += wave[0] * Math.sin(wave[1] * (plotX - (wave[2] + waveCanvas.width / 2))) - wave[3];
     }
     return plotY;
 }
@@ -320,49 +312,17 @@ function calculateSimilarityScore() {
 //REWRITE DRAWWAVE IN ORDER TO MAKE IT SO THAT YOU PUT A LIST OF WAVES INSTEAD 
 //AND IT ADDS ALL OF THEM TO REDUCE THE NUMBER OF FUNCTIONS
 function drawWave(functionArray) {
+    waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+    waveCtx.beginPath();
+    waveCtx.strokeStyle = "rgb(0, 255, 0)";
+
     for (let x = 0; x <= waveCanvas.width; x++) {
-        waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
-
-        waveCtx.beginPath();
-        waveCtx.strokeStyle = "rgb(0, 255, 0)";
-
-        for (let x = 0; x <= waveCanvas.width; x++) {
-            let plotX = x / scale;
-            let plotY = calculateWaveValue([...functionArray], plotX);
-            let y = scale * plotY + waveCanvas.height / 2;
-            waveCtx.lineTo(x, y);
-        }
-
-        waveCtx.lineWidth = 2.5;
-        waveCtx.stroke();
+        let plotX = x / scale;
+        let plotY = calculateWaveValue(functionArray, plotX);
+        let y = scale * plotY + waveCanvas.height / 2;
+        waveCtx.lineTo(x, y);
     }
+
+    waveCtx.lineWidth = 2.5;
+    waveCtx.stroke();
 }
-
-//Function Graveyard
-/*
-function simplifyInput(val, mode) {
-    const absMaxValScale = document.getElementById("ASlider").min.value;
-    const absMaxValTranslate = document.getElementById("DSlider").min.value;
-
-    val = parseFloat(val)
-
-    if (mode == "scale") {
-        if (val > absMaxValScale) {
-            val = absMaxValScale;
-        }
-        else if (val < -1 * absMaxValScale) {
-            val = -1 * absMaxValScale;
-        }
-    }
-    else if (mode == "translate") {
-        if (val > absMaxValTranslate) {
-            val = absMaxValTranslate;
-        }
-        else if (val < -1 * absMaxValTranslate) {
-            val = -1 * absMaxValTranslate;
-        }
-    }
-    val = val.toFixed(2);
-    return val
-}
-*/

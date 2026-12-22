@@ -4,29 +4,23 @@ const gridCtx = gridCanvas.getContext("2d");
 const waveCanvas = document.getElementById("plot");
 const waveCtx = waveCanvas.getContext("2d");
 
+drawAxes();
+
 const funcDisplayList = [document.getElementById("function1"), document.getElementById("function2"), document.getElementById("function3"), document.getElementById("function4")];
 
 const maxAttempts = 4;
 
 let scale = 20;
 
-const stretchMax = 5;
-const stretchMin = -stretchMax
-
-const translateMax = 10;
-const translateMin = -stretchMin
-
 let waveIndex = 0;
 let funcArr = [[1, 1, 1, 1]];
 let targetArr;
 const targetArrPromise = genTargetFunction().then(functionArray => {
-    targetArr = functionArray;
-    return functionArray;
+    targetArr = functionArray[0];
+    initializeSliderValues(functionArray[1], functionArray[2]);
+    return targetArr;
 });
 
-initializeSliderValues();
-
-drawAxes();
 drawWave(funcArr);
 
 async function genTargetFunction() {
@@ -38,34 +32,46 @@ async function genTargetFunction() {
     }
 
     const data = await response.json()
-    if (!Array.isArray(data[0])) {
-        throw new Error("Target generation returned an invalid wave array");
+    if (
+        !Array.isArray(data) ||
+        !Array.isArray(data[0]) ||
+        !Number.isFinite(data[1]) ||
+        !Number.isFinite(data[2])
+    ) {
+        throw new Error("Target generation returned invalid target or bounds");
     }
-    return data[0]
+    return data
 }
 
 
-function initializeSliderValues() {
-    document.getElementById("ASlider").max = stretchMax;
-    document.getElementById("ASlider").min = -stretchMax;
-    document.getElementById("AValue").max = stretchMax;
-    document.getElementById("AValue").min = -stretchMax;
+function initializeSliderValues(translateMax, stretchMax) {
+    const bounds = {
+        stretch: { min: -stretchMax, max: stretchMax },
+        translate: { min: -translateMax, max: translateMax },
+    };
+    for (const [parameter, limits] of [
+        ["A", bounds.stretch],
+        ["B", bounds.stretch],
+        ["C", bounds.translate],
+        ["D", bounds.translate],
+    ]) {
+        for (const suffix of ["Slider", "Value"]) {
+            const input = document.getElementById(`${parameter}${suffix}`);
+            input.min = limits.min;
+            input.max = limits.max;
+        }
+    }
+}
 
-
-    document.getElementById("BSlider").max = stretchMax;
-    document.getElementById("BSlider").min = -stretchMax;
-    document.getElementById("BValue").max = stretchMax;
-    document.getElementById("BValue").min = -stretchMax;
-
-    document.getElementById("CSlider").max = translateMax;
-    document.getElementById("CSlider").min = -translateMax;
-    document.getElementById("CValue").max = translateMax;
-    document.getElementById("CValue").min = -translateMax;
-
-    document.getElementById("DSlider").max = translateMax;
-    document.getElementById("DSlider").min = -translateMax;
-    document.getElementById("DValue").max = translateMax;
-    document.getElementById("DValue").min = -translateMax;
+async function postAverageDistance(averageDistance) {
+    const response = await fetch("http://localhost:8000/api/submitScore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(averageDistance),
+    });
+    if (!response.ok) {
+        throw new Error(`Score submission failed: ${response.status} ${response.statusText}`);
+    }
 }
 
 const ASection = document.getElementById("ASection");
@@ -225,11 +231,20 @@ document.getElementById("submitButton").addEventListener("click", async function
         disableElements(["ASlider", "AValue", "BSlider", "BValue", "CSlider", "CValue", "DSlider", "DValue", "submitButton"]);
         refreshFunction(0);
         const scoreDisplay = document.getElementById("scoreDisplay");
-        scoreDisplay.textContent = `Average Distance: ${calculateAverageDistance(targetArr,funcArr).toFixed(2)} Units`;
+        const averageDistance = calculateAverageDistance(targetArr, funcArr);
+        scoreDisplay.textContent = `Average Distance: ${averageDistance.toFixed(2)} Units`;
         scoreDisplay.hidden = false;
+        try {
+            await postAverageDistance(averageDistance);
+        } catch (error) {
+            console.error(error);
+            scoreDisplay.textContent += ` (Submission failed: ${error.message})`;
+        }
     }
     console.log(funcArr)
     console.log(maxAttempts)
+    enableElements(["targetViewButton"])
+    disableElements(["combinedViewButton"])
     drawWave(funcArr);
 })
 

@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import Body, FastAPI
 from datetime import date
 import random
 import requests
@@ -7,7 +7,7 @@ import requests
 increment = 2
 
 stretchMax = 5
-translateMax = 10
+translateMax = 3
 
 #use fastapi to get max/mins instead of hardcoding, random numbers are between increment*max and increment*min then divided by increment to be between 0.5 and 1
 #use this function to generate a daily function instead of the random one
@@ -34,10 +34,11 @@ app = FastAPI(title = "Waveform API")
 
 #send target function
 @app.get("/api/generateTarget")
-def sendTargetFunc(numWaves = 5):
+def sendTargetFunc(numWaves: int = 5):
     return generateTargetWave(numWaves)
 
 
-#post function to get final similarity
-
-#get function to the data base of the final similarity
+@app.post("/api/submitScore")
+def receiveScore(submission: float = Body(...)):
+    print(submission)
+    return submission

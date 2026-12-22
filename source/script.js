@@ -17,7 +17,7 @@ const translateMax = 10;
 const translateMin = -stretchMin
 
 let waveIndex = 0;
-let funcArr = [[1,1,1,1]];
+let funcArr = [[1, 1, 1, 1]];
 let targetArr;
 const targetArrPromise = genTargetFunction().then(functionArray => {
     targetArr = functionArray;
@@ -213,10 +213,10 @@ document.getElementById("submitButton").addEventListener("click", async function
     if (waveIndex < maxAttempts) {
         updFuncStr(funcArr[waveIndex], waveIndex)
         waveIndex += 1
-        if ((waveIndex != maxAttempts)){
+        if ((waveIndex != maxAttempts)) {
             funcArr.push([1, 1, 1, 1])
         }
-        
+
 
         refreshFunction(1);
     }
@@ -225,7 +225,7 @@ document.getElementById("submitButton").addEventListener("click", async function
         disableElements(["ASlider", "AValue", "BSlider", "BValue", "CSlider", "CValue", "DSlider", "DValue", "submitButton"]);
         refreshFunction(0);
         const scoreDisplay = document.getElementById("scoreDisplay");
-       // scoreDisplay.textContent = `Similarity score: ${calculateSimilarityScore().toFixed(2)}%`;
+        scoreDisplay.textContent = `Average Distance: ${calculateAverageDistance(targetArr,funcArr).toFixed(2)} Units`;
         scoreDisplay.hidden = false;
     }
     console.log(funcArr)
@@ -282,31 +282,19 @@ function calculateWaveValue(func, plotX) {
     }
     return plotY;
 }
-
-function calculateSimilarityScore() {
-    const sampleCount = waveCanvas.width + 1;
-    const combinedFunctions = [[A, B, C, D], ...funcArr];
-    let totalDifference = 0;
-    let targetMin = Infinity;
-    let targetMax = -Infinity;
-
-    for (let x = 0; x < sampleCount; x++) {
-        const plotX = x / scale;
-        const targetValue = calculateWaveValue(targetArr, plotX);
-        const combinedValue = calculateWaveValue(combinedFunctions, plotX);
-
-        totalDifference += Math.abs(targetValue - combinedValue);
-        targetMin = Math.min(targetMin, targetValue);
-        targetMax = Math.max(targetMax, targetValue);
+function calculateAverageDistance(functionArray1, functionArray2) {
+    // distanceList = []
+    distanceSum = 0
+    for (x = 0; x < waveCanvas.width; x++) {
+        distance = Math.abs(calculateWaveValue(functionArray2, x) - calculateWaveValue(functionArray1, x))
+        console.log(`Distance: ${distance}`)
+        // distanceList.push(distance)
+        distanceSum += distance
+        console.log(`DistanceSum: ${distanceSum}`)
     }
+    avgDistance = distanceSum / waveCanvas.width
 
-    const targetRange = targetMax - targetMin;
-    if (targetRange === 0) {
-        return totalDifference === 0 ? 100 : 0;
-    }
-
-    const averageDifference = totalDifference / sampleCount;
-    return Math.max(0, Math.min(100, (1 - averageDifference / targetRange) * 100));
+    return avgDistance
 }
 
 //REWRITE DRAWWAVE IN ORDER TO MAKE IT SO THAT YOU PUT A LIST OF WAVES INSTEAD 
